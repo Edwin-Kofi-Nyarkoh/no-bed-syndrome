@@ -1,0 +1,108 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+
+model User {
+  id             String          @id @default(cuid())
+  name           String?
+  email          String?         @unique
+  emailVerified  DateTime?
+  image          String?
+  hospitalId     String?
+  password       String?
+  role           Role            @default(USER)
+  accounts       Account[]
+  passwordResets PasswordReset[]
+  sessions       Session[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model PasswordReset {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Hospital {
+  id         String    @id @default(cuid())
+  code       String    @unique
+  name       String
+  address    String
+  city       String
+  phone      String
+  email      String?
+  isOpen     Boolean   @default(true)
+  distanceKm Float?
+  mapX       Float
+  mapY       Float
+  specialties String[]
+  bedUnits   BedUnit[]
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+model BedUnit {
+  id         String   @id @default(cuid())
+  hospitalId String
+  type       BedType
+  total      Int
+  available  Int
+  hospital   Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  updatedAt  DateTime @updatedAt
+
+  @@unique([hospitalId, type])
+}
+
+enum Role {
+  ADMIN
+  USER
+  HEALTHADMIN
+}
+
+enum BedType {
+  ICU
+  PEDIATRIC
+  MATERNITY
+  GENERAL
+}
